@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>飲料排行榜 - 垂直長條圖</title>
+
+<script src="https://cloudflare.com"></script>
+
+<style>
+body {
+  background: #0f172a;
+  font-family: sans-serif;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.container {
+  width: 900px;
+  background: #1e293b;
+  padding: 40px;
+  border-radius: 20px;
+  position: relative;
+}
+
+svg {
+  width: 100%;
+}
+
+.bar {
+  fill: #ff2d6f;
+  fill-opacity: 0.8;
+  cursor: pointer;
+}
+
+.bar:hover {
+  fill-opacity: 1;
+}
+
+.axis text {
+  fill: #94a3b8;
+  font-size: 12px;
+}
+
+.axis line {
+  stroke: #334155;
+  stroke-width: 1;
+}
+
+.grid line {
+  stroke: #1e293b;
+  stroke-dasharray: 3 3;
+}
+
+#tooltip {
+  position: absolute;
+  background: rgba(0,0,0,0.8);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  margin-top: -10px;
+  border: 1px solid #ff2d6f;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <svg viewBox="0 0 900 400">
+    <g class="grid"></g>
+    <g class="axis"></g>
+    <g id="bars"></g>
+  </svg>
+
+  <div id="tooltip"></div>
+</div>
+
+<script>
+// 數據：含糖量前五名 (方糖顆數)
+const data = [
+  {name:"雪碧", value:14},
+  {name:"橘子汽水", value:14},
+  {name:"多多綠茶", value:14},
+  {name:"汽水", value:13},
+  {name:"烏梅汁", value:13}
+];
+
+const w=900, h=400, p=70;
+const max=16, min=0;
+
+const step=(w-p*2)/data.length;
+const getX=i=>p + i*step + step*0.15; // 加上間距
+const getY=v=>h-p-((v-min)/(max-min))*(h-p*2);
+const barWidth = step * 0.7; // 長條寬度
+
+const axis=document.querySelector(".axis");
+const grid=document.querySelector(".grid");
+
+// ===== 繪製座標軸 (Y軸) =====
+for(let v=0; v<=16; v+=2){
+  const y=getY(v);
+  const line=document.createElementNS("http://w3.org","line");
+  line.setAttribute("x1",p); line.setAttribute("x2",w-p);
+  line.setAttribute("y1",y); line.setAttribute("y2",y);
+  grid.appendChild(line);
+
+  const text=document.createElementNS("http://w3.org","text");
+  text.setAttribute("x",p-15); text.setAttribute("y",y+5);
+  text.setAttribute("text-anchor","end");
+  text.textContent=v + "顆";
+  axis.appendChild(text);
+}
+
+// ===== 繪製數據長條與 X 軸 =====
+const barGroup=document.getElementById("bars");
+const tooltip=document.getElementById("tooltip");
+
+data.forEach((d,i)=>{
+  const x=getX(i);
+  const y=getY(d.value);
+  const barHeight = (h-p) - y;
+
+  // X軸標籤
+  const text=document.createElementNS("http://w3.org","text");
+  text.setAttribute("x", x + barWidth/2);
+  text.setAttribute("y", h-30);
+  text.setAttribute("text-anchor","middle");
+  text.textContent=d.name;
+  axis.appendChild(text);
+
+  // 長條矩形
+  const rect=document.createElementNS("http://w3.org","rect");
+  rect.setAttribute("x", x);
+  rect.setAttribute("y", y);
+  rect.setAttribute("width", barWidth);
+  rect.setAttribute("height", barHeight);
+  rect.setAttribute("rx", 4); // 圓角
+  rect.classList.add("bar");
+
+  // 互動效果
+  rect.addEventListener("mouseenter",()=>{
+    tooltip.innerHTML=`${d.name}：${d.value}顆糖`;
+    tooltip.style.left=(x + barWidth/2)+"px";
+    tooltip.style.top=y+"px";
+    gsap.to(tooltip,{opacity:1});
+  });
+
+  rect.addEventListener("mouseleave",()=>{
+    gsap.to(tooltip,{opacity:0});
+  });
+
+  barGroup.appendChild(rect);
+});
+
+// ===== GSAP 動畫（無限循環）=====
+function play(){
+  const tl=gsap.timeline({
+    onComplete:()=>{
+      gsap.delayedCall(2, play); // 停留2秒後重播
+    }
+  });
+
+  // 重置長條高度 (從底部向上長)
+  gsap.set(".bar", { 
+    scaleY: 0, 
+    transformOrigin: "bottom" 
+  });
+
+  tl.to(".bar", {
+    scaleY: 1,
+    duration: 1.2,
+    stagger: 0.1,
+    ease: "expo.out"
+  });
+}
+
+play();
+</script>
+
+</body>
+</html>
